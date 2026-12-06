@@ -52,6 +52,12 @@ RUN cargo install --locked rsubst
 COPY --from=rsubst-builder /usr/local/cargo/bin/rsubst /usr/local/bin/rsubst
 ```
 
+Or, skip the build stage and copy the binary from the published image (`linux/amd64` and `linux/arm64`):
+
+```dockerfile
+COPY --from=ghcr.io/jtdowney/rsubst:latest /usr/local/bin/rsubst /usr/local/bin/rsubst
+```
+
 Then in your entrypoint:
 
 ```shell
