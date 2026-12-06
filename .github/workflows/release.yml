@@ -59,7 +59,9 @@ jobs:
       - name: Fetch release binaries
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
         run: |
+          set -o pipefail
           for arch in amd64:x86_64 arm64:aarch64; do
             mkdir -p "ctx/${arch%%:*}"
             gh release download "$GITHUB_REF_NAME" -p "rsubst-${arch##*:}-unknown-linux-musl.tar.gz" -O - |
@@ -71,7 +73,9 @@ jobs:
         run: |
           image="ghcr.io/${GITHUB_REPOSITORY,,}"
           version="${GITHUB_REF_NAME#v}"
-          echo "$GITHUB_TOKEN" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+          echo "$GITHUB_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          tags=(-t "$image:$version")
+          [[ $version == *-* ]] || tags+=(-t "$image:latest") # prereleases skip latest
           docker buildx create --use
-          docker buildx build --platform linux/amd64,linux/arm64 \
-            -f Dockerfile -t "$image:$version" -t "$image:latest" --push ctx
+          docker buildx build --platform linux/amd64,linux/arm64 --provenance=false \
+            -f Dockerfile "${tags[@]}" --push ctx
